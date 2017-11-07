@@ -84,6 +84,10 @@ func (f *Figurator) From(values map[string]interface{}) *Figurator {
 }
 
 func (f *Figurator) Please() error {
+	// if hooks were not explicitly set use default
+	if len(f.hooks) == 0 {
+		f.With(BaseHooks)
+	}
 	tpe := reflect.Indirect(reflect.ValueOf(f.target)).Type()
 	vle := reflect.Indirect(reflect.ValueOf(f.target))
 	for fi := 0; fi < tpe.NumField(); fi++ {
