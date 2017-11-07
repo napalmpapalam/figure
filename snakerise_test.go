@@ -3,8 +3,8 @@ package figure
 import "testing"
 
 func TestToSnakeCase(t *testing.T) {
-	cases := []struct{
-		in string
+	cases := []struct {
+		in  string
 		out string
 	}{
 		{"ID", "id"},
