@@ -3,6 +3,9 @@ package figure
 import (
 	"reflect"
 
+	"fmt"
+	"math/big"
+
 	"github.com/pkg/errors"
 	"github.com/spf13/cast"
 )
@@ -51,6 +54,20 @@ var (
 				return reflect.Value{}, errors.Wrap(err, "failed to parse duration")
 			}
 			return reflect.ValueOf(result), nil
+		},
+		"*big.Int": func(value interface{}) (reflect.Value, error) {
+			switch v := value.(type) {
+			case string:
+				i, ok := new(big.Int).SetString(v, 10)
+				if !ok {
+					return reflect.Value{}, errors.New("failed to parse")
+				}
+				return reflect.ValueOf(i), nil
+			case int:
+				return reflect.ValueOf(big.NewInt(int64(v))), nil
+			default:
+				return reflect.Value{}, fmt.Errorf("unsupported conversion from %T", value)
+			}
 		},
 	}
 )
