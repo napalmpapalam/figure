@@ -3,12 +3,19 @@ package figure
 import (
 	"strings"
 
+	"reflect"
+
 	"github.com/pkg/errors"
 )
 
 var ErrTooManyAttributes = errors.New("too many attributes in one field")
 
-func parseFieldTag(fieldTag string) (string, string, error) {
+func parseFieldTag(field reflect.StructField) (string, string, error) {
+	fieldTag := field.Tag.Get(keyTag)
+	if fieldTag == "" {
+		fieldTag = toSnakeCase(field.Name)
+	}
+
 	splitedTag := strings.Split(fieldTag, ",")
 
 	switch len(splitedTag) {

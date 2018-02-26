@@ -69,12 +69,7 @@ func (f *Figurator) Please() error {
 		fieldType := tpe.Field(fi)
 		fieldValue := vle.Field(fi)
 
-		fieldTag := fieldType.Tag.Get(keyTag)
-		if fieldTag == "" {
-			fieldTag = toSnakeCase(fieldType.Name)
-		}
-
-		mainAttribute, additionAttribute, err := parseFieldTag(fieldTag)
+		mainAttribute, additionAttribute, err := parseFieldTag(fieldType)
 		if err != nil {
 			return errors.Wrap(err, "failed to parse tag")
 		}

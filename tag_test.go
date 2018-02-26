@@ -35,29 +35,29 @@ func TestFigTag(t *testing.T) {
 
 func TestParseFieldTag(t *testing.T) {
 	cases := []struct {
-		fieldTag                  string
+		field                     reflect.StructField
 		expectedMainAttribute     string
 		expectedAdditionAttribute string
 	}{
 		{
-			fieldTag:                  "foo",
-			expectedMainAttribute:     "foo",
-			expectedAdditionAttribute: "",
+			field: reflect.StructField{Name: `Foo`, Tag: ``},
+			expectedMainAttribute:     `foo`,
+			expectedAdditionAttribute: ``,
 		},
 		{
-			fieldTag:                  "foo,required",
-			expectedMainAttribute:     "foo",
-			expectedAdditionAttribute: "required",
+			field: reflect.StructField{Name: `Foo`, Tag: `fig:"bar,required"`},
+			expectedMainAttribute:     `bar`,
+			expectedAdditionAttribute: `required`,
 		},
 		{
-			fieldTag:                  "foo,-",
-			expectedMainAttribute:     "foo",
-			expectedAdditionAttribute: "-",
+			field: reflect.StructField{Name: `Foo`, Tag: `fig:"bar,-"`},
+			expectedMainAttribute:     `bar`,
+			expectedAdditionAttribute: `-`,
 		},
 	}
 
 	for _, c := range cases {
-		mainAttribute, additionAttribute, _ := parseFieldTag(c.fieldTag)
+		mainAttribute, additionAttribute, _ := parseFieldTag(c.field)
 
 		if !reflect.DeepEqual(c.expectedMainAttribute, mainAttribute) {
 			t.Errorf("expected %#v got %#v", c.expectedMainAttribute, mainAttribute)
@@ -71,9 +71,9 @@ func TestParseFieldTag(t *testing.T) {
 
 //test on to many arguments
 func TestParseFieldTagErr(t *testing.T) {
-	fieldTag := "foo,required,-,23,42"
+	field := reflect.StructField{Name: `Foo`, Tag: `fig:"foo,bar,required,-,42,etc"`}
 
-	_, _, err := parseFieldTag(fieldTag)
+	_, _, err := parseFieldTag(field)
 
 	if err == nil {
 		t.Fatal()
