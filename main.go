@@ -9,12 +9,12 @@ import (
 )
 
 const (
-	tag      = "fig"
+	keyTag   = "fig"
 	required = "required"
 	ignore   = "-"
 )
 
-var errRequiredValue = errors.New("You must set the value in field: ")
+var ErrRequiredValue = errors.New("You must set the value in field: ")
 
 // Hook signature for custom hooks.
 // Takes raw value expected to return target value
@@ -69,14 +69,14 @@ func (f *Figurator) Please() error {
 		fieldType := tpe.Field(fi)
 		fieldValue := vle.Field(fi)
 
-		fieldTag := fieldType.Tag.Get(tag)
+		fieldTag := fieldType.Tag.Get(keyTag)
 		if fieldTag == "" {
 			fieldTag = toSnakeCase(fieldType.Name)
 		}
 
-		mainAttribute, additionAttribute, err := ParseFieldTag(fieldTag)
+		mainAttribute, additionAttribute, err := parseFieldTag(fieldTag)
 		if err != nil {
-			return errors.Wrap(err, "failed to figure out by tag")
+			return errors.Wrap(err, "failed to parse tag")
 		}
 
 		raw, hasRaw := f.values[mainAttribute]
@@ -84,25 +84,20 @@ func (f *Figurator) Please() error {
 			continue
 		}
 		if hook, ok := f.hooks[fieldType.Type.String()]; ok {
+			value, err := hook(raw)
+			if err != nil {
+				return errors.Wrap(err, fmt.Sprintf("failed to figure out %s", fieldType.Name))
+			}
+
 			switch additionAttribute {
 			case "":
-				value, err := hook(raw)
-				if err != nil {
-					return errors.Wrap(err, fmt.Sprintf("failed to figure out %s", fieldType.Name))
-				}
 				fieldValue.Set(value)
 			case required:
-				value, err := hook(raw)
-				if err != nil {
-					return errors.Wrap(err, fmt.Sprintf("failed to figure out %s", fieldType.Name))
-				}
-
 				if value == reflect.Zero(value.Type()) {
-					return errors.Wrap(errRequiredValue, tag)
+					return errors.Wrap(ErrRequiredValue, mainAttribute)
 				}
 
 				fieldValue.Set(value)
-
 			case ignore:
 				//don't set value in this field
 			}

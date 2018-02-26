@@ -1,10 +1,8 @@
-package figure_test
+package figure
 
 import (
 	"reflect"
 	"testing"
-
-	"gitlab.com/distributed_lab/figure"
 )
 
 func TestFigTag(t *testing.T) {
@@ -20,12 +18,12 @@ func TestFigTag(t *testing.T) {
 		Bar: 42,
 	}
 
-	err := figure.
+	err :=
 		Out(config).
-		From(map[string]interface{}{
-			"foo": 42,
-			"bar": 23,
-		}).Please()
+			From(map[string]interface{}{
+				"foo": 42,
+				"bar": 23,
+			}).Please()
 	if err != nil {
 		t.Fatalf("expected nil error got %s", err)
 	}
@@ -59,7 +57,7 @@ func TestParseFieldTag(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		mainAttribute, additionAttribute, _ := figure.ParseFieldTag(c.fieldTag)
+		mainAttribute, additionAttribute, _ := parseFieldTag(c.fieldTag)
 
 		if !reflect.DeepEqual(c.expectedMainAttribute, mainAttribute) {
 			t.Errorf("expected %#v got %#v", c.expectedMainAttribute, mainAttribute)
@@ -75,7 +73,7 @@ func TestParseFieldTag(t *testing.T) {
 func TestParseFieldTagErr(t *testing.T) {
 	fieldTag := "foo,required,-,23,42"
 
-	_, _, err := figure.ParseFieldTag(fieldTag)
+	_, _, err := parseFieldTag(fieldTag)
 
 	if err == nil {
 		t.Fatal()

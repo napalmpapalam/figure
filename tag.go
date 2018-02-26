@@ -6,10 +6,9 @@ import (
 	"github.com/pkg/errors"
 )
 
-var errTooManyAttributes = errors.New("too many attributes in one field")
+var ErrTooManyAttributes = errors.New("too many attributes in one field")
 
-func ParseFieldTag(fieldTag string) (string, string, error) {
-
+func parseFieldTag(fieldTag string) (string, string, error) {
 	splitedTag := strings.Split(fieldTag, ",")
 
 	switch len(splitedTag) {
@@ -20,6 +19,6 @@ func ParseFieldTag(fieldTag string) (string, string, error) {
 		mainAttribute, additionAttribute := splitedTag[0], splitedTag[1]
 		return mainAttribute, additionAttribute, nil
 	default:
-		return "", "", errTooManyAttributes
+		return "", "", ErrTooManyAttributes
 	}
 }

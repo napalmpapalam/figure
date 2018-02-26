@@ -88,8 +88,6 @@ var (
 					return reflect.Value{}, errors.Wrap(err, "failed to parse log level")
 				}
 				return reflect.ValueOf(lvl), nil
-			case nil:
-				return reflect.ValueOf(nil), nil
 			default:
 				return reflect.Value{}, fmt.Errorf("unsupported conversion from %T", value)
 			}
