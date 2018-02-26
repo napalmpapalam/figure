@@ -3,12 +3,18 @@ package figure
 import (
 	"reflect"
 
-	"github.com/pkg/errors"
+	"fmt"
+
+	"gitlab.com/distributed_lab/logan/v3/errors"
 )
 
 const (
-	tag = "fig"
+	tag      = "fig"
+	required = "required"
+	ignore   = "-"
 )
+
+var errRequiredValue = errors.New("You must set the value in field: ")
 
 // Hook signature for custom hooks.
 // Takes raw value expected to return target value
@@ -62,20 +68,44 @@ func (f *Figurator) Please() error {
 	for fi := 0; fi < tpe.NumField(); fi++ {
 		fieldType := tpe.Field(fi)
 		fieldValue := vle.Field(fi)
-		figTag := fieldType.Tag.Get(tag)
-		if figTag == "" {
-			figTag = toSnakeCase(fieldType.Name)
+
+		fieldTag := fieldType.Tag.Get(tag)
+		if fieldTag == "" {
+			fieldTag = toSnakeCase(fieldType.Name)
 		}
-		raw, hasRaw := f.values[figTag]
+
+		mainAttribute, additionAttribute, err := ParseFieldTag(fieldTag)
+		if err != nil {
+			return errors.Wrap(err, "failed to figure out by tag")
+		}
+
+		raw, hasRaw := f.values[mainAttribute]
 		if !hasRaw {
 			continue
 		}
 		if hook, ok := f.hooks[fieldType.Type.String()]; ok {
-			value, err := hook(raw)
-			if err != nil {
-				return errors.Wrapf(err, "failed to figure out %s", fieldType.Name)
+			switch additionAttribute {
+			case "":
+				value, err := hook(raw)
+				if err != nil {
+					return errors.Wrap(err, fmt.Sprintf("failed to figure out %s", fieldType.Name))
+				}
+				fieldValue.Set(value)
+			case required:
+				value, err := hook(raw)
+				if err != nil {
+					return errors.Wrap(err, fmt.Sprintf("failed to figure out %s", fieldType.Name))
+				}
+
+				if value == reflect.Zero(value.Type()) {
+					return errors.Wrap(errRequiredValue, tag)
+				}
+
+				fieldValue.Set(value)
+
+			case ignore:
+				//don't set value in this field
 			}
-			fieldValue.Set(value)
 		}
 	}
 
