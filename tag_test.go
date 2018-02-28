@@ -5,77 +5,74 @@ import (
 	"testing"
 )
 
-func TestFigTag(t *testing.T) {
-	type Config struct {
-		Bar int `fig:"foo"`
-		Foo int `fig:"bar"`
-	}
-
-	config := new(Config)
-
-	expected := &Config{
-		Foo: 23,
-		Bar: 42,
-	}
-
-	err :=
-		Out(config).
-			From(map[string]interface{}{
-				"foo": 42,
-				"bar": 23,
-			}).Please()
-	if err != nil {
-		t.Fatalf("expected nil error got %s", err)
-	}
-
-	if !reflect.DeepEqual(expected, config) {
-		t.Errorf("expected %#v got %#v", expected, config)
-	}
-}
-
 func TestParseFieldTag(t *testing.T) {
 	cases := []struct {
-		field                     reflect.StructField
-		expectedMainAttribute     string
-		expectedAdditionAttribute string
+		name        string
+		field       reflect.StructField
+		expectedTag *Tag
 	}{
 		{
-			field: reflect.StructField{Name: `Foo`, Tag: ``},
-			expectedMainAttribute:     `foo`,
-			expectedAdditionAttribute: ``,
+			name:        `FooBar`,
+			field:       reflect.StructField{Name: `FooBar`, Tag: ``},
+			expectedTag: &Tag{Key: `foo_bar`, IsRequired: false},
 		},
 		{
-			field: reflect.StructField{Name: `Foo`, Tag: `fig:"bar,required"`},
-			expectedMainAttribute:     `bar`,
-			expectedAdditionAttribute: `required`,
+			name:        `foo`,
+			field:       reflect.StructField{Name: ``, Tag: `fig:"foo"`},
+			expectedTag: &Tag{Key: `foo`, IsRequired: false},
 		},
 		{
-			field: reflect.StructField{Name: `Foo`, Tag: `fig:"bar,-"`},
-			expectedMainAttribute:     `bar`,
-			expectedAdditionAttribute: `-`,
+			name:        `fig:"-"`,
+			field:       reflect.StructField{Name: ``, Tag: `fig:"-"`},
+			expectedTag: nil,
+		},
+		{
+			name:        `fig:"foo,required"`,
+			field:       reflect.StructField{Name: ``, Tag: `fig:"foo,required"`},
+			expectedTag: &Tag{Key: `foo`, IsRequired: true},
+		},
+		{
+			name:        `fig:"foo,required,trash"`,
+			field:       reflect.StructField{Name: ``, Tag: `fig:"foo,required,trash"`}, //tag with multiple attributes
+			expectedTag: &Tag{Key: `foo`, IsRequired: true},
 		},
 	}
 
 	for _, c := range cases {
-		mainAttribute, additionAttribute, _ := parseFieldTag(c.field)
-
-		if !reflect.DeepEqual(c.expectedMainAttribute, mainAttribute) {
-			t.Errorf("expected %#v got %#v", c.expectedMainAttribute, mainAttribute)
-		}
-
-		if !reflect.DeepEqual(c.expectedAdditionAttribute, additionAttribute) {
-			t.Errorf("expected %#v got %#v", c.expectedAdditionAttribute, additionAttribute)
-		}
+		actualTag, _ := parseFieldTag(c.field)
+		t.Run(c.name, func(t *testing.T) {
+			if !reflect.DeepEqual(actualTag, c.expectedTag) {
+				t.Errorf("expected %s got %s", c.expectedTag, actualTag)
+			}
+		})
 	}
 }
 
-//test on to many arguments
 func TestParseFieldTagErr(t *testing.T) {
-	field := reflect.StructField{Name: `Foo`, Tag: `fig:"foo,bar,required,-,42,etc"`}
+	cases := []struct {
+		name  string
+		field reflect.StructField
+		err   error
+	}{
+		{
+			name:  `Conflicting attribute`,
+			field: reflect.StructField{Name: ``, Tag: `fig:"-,required"`},
+			err:   ErrConflictingAttributes,
+		},
+		{
+			name:  `Unknown attribute`,
+			field: reflect.StructField{Name: ``, Tag: `fig:"foo,yoba"`},
+			err:   ErrUnknownAttribute,
+		},
+	}
 
-	_, _, err := parseFieldTag(field)
+	for _, c := range cases {
+		_, err := parseFieldTag(c.field)
 
-	if err == nil {
-		t.Fatal()
+		t.Run(c.name, func(t *testing.T) {
+			if err.Error() != c.err.Error() {
+				t.Errorf("expected %s got %s", c.err, err)
+			}
+		})
 	}
 }

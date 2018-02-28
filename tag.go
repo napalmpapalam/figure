@@ -1,31 +1,53 @@
 package figure
 
 import (
-	"strings"
-
 	"reflect"
+
+	"strings"
 
 	"github.com/pkg/errors"
 )
 
-var ErrTooManyAttributes = errors.New("too many attributes in one field")
+var (
+	ErrUnknownAttribute      = errors.New(`Unknown syntax of tag, use fig:"foo", fig:"foo,required", fig:"-"`)
+	ErrConflictingAttributes = errors.New(`Conflict attributes`)
+)
 
-func parseFieldTag(field reflect.StructField) (string, string, error) {
+type Tag struct {
+	Key        string
+	IsRequired bool
+}
+
+func parseFieldTag(field reflect.StructField) (*Tag, error) {
+	tag := &Tag{}
+
 	fieldTag := field.Tag.Get(keyTag)
 	if fieldTag == "" {
-		fieldTag = toSnakeCase(field.Name)
+		tag.Key = toSnakeCase(field.Name)
+		return tag, nil
 	}
 
-	splitedTag := strings.Split(fieldTag, ",")
+	splitedTag := strings.Split(fieldTag, `,`)
+	tag.Key = splitedTag[0]
 
-	switch len(splitedTag) {
-	case 1:
-		mainAttribute := splitedTag[0]
-		return mainAttribute, "", nil
-	case 2:
-		mainAttribute, additionAttribute := splitedTag[0], splitedTag[1]
-		return mainAttribute, additionAttribute, nil
-	default:
-		return "", "", ErrTooManyAttributes
+	if len(splitedTag) == 1 {
+		if tag.Key == ignore {
+			return nil, nil
+		}
 	}
+
+	if len(splitedTag) > 1 {
+		if tag.Key == ignore {
+			return nil, ErrConflictingAttributes
+		}
+
+		if splitedTag[1] == required {
+			tag.IsRequired = true
+			return tag, nil
+		}
+
+		return nil, ErrUnknownAttribute
+	}
+
+	return tag, nil
 }

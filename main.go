@@ -69,34 +69,34 @@ func (f *Figurator) Please() error {
 		fieldType := tpe.Field(fi)
 		fieldValue := vle.Field(fi)
 
-		mainAttribute, additionAttribute, err := parseFieldTag(fieldType)
+		tag, err := parseFieldTag(fieldType)
 		if err != nil {
 			return errors.Wrap(err, "failed to parse tag")
 		}
 
-		raw, hasRaw := f.values[mainAttribute]
+		raw, hasRaw := f.values[tag.Key]
 		if !hasRaw {
 			continue
 		}
+		if tag == nil {
+			continue
+		}
+
+		var isFieldSet bool
 		if hook, ok := f.hooks[fieldType.Type.String()]; ok {
 			value, err := hook(raw)
 			if err != nil {
 				return errors.Wrap(err, fmt.Sprintf("failed to figure out %s", fieldType.Name))
 			}
 
-			switch additionAttribute {
-			case "":
-				fieldValue.Set(value)
-			case required:
-				if value == reflect.Zero(value.Type()) {
-					return errors.Wrap(ErrRequiredValue, mainAttribute)
-				}
-
-				fieldValue.Set(value)
-			case ignore:
-				//don't set value in this field
-			}
+			fieldValue.Set(value)
+			isFieldSet = true
 		}
+
+		if !isFieldSet && tag.IsRequired {
+			return errors.Wrap(ErrRequiredValue, tag.Key)
+		}
+
 	}
 
 	return nil
