@@ -42,7 +42,7 @@ func TestParseFieldTag(t *testing.T) {
 		actualTag, _ := parseFieldTag(c.field)
 		t.Run(c.name, func(t *testing.T) {
 			if !reflect.DeepEqual(actualTag, c.expectedTag) {
-				t.Errorf("expected %s got %s", c.expectedTag, actualTag)
+				t.Errorf("expected %v got %v", c.expectedTag, actualTag)
 			}
 		})
 	}
@@ -71,7 +71,7 @@ func TestParseFieldTagErr(t *testing.T) {
 
 		t.Run(c.name, func(t *testing.T) {
 			if err.Error() != c.err.Error() {
-				t.Errorf("expected %s got %s", c.err, err)
+				t.Errorf("expected %v got %v", c.err, err)
 			}
 		})
 	}
