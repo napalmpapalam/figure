@@ -3,6 +3,8 @@ package figure
 import (
 	"reflect"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestParseFieldTag(t *testing.T) {
@@ -12,67 +14,83 @@ func TestParseFieldTag(t *testing.T) {
 		expectedTag *Tag
 	}{
 		{
-			name:        `FooBar`,
+			name:        `field name set as tag key in snake case`,
 			field:       reflect.StructField{Name: `FooBar`, Tag: ``},
 			expectedTag: &Tag{Key: `foo_bar`, IsRequired: false},
 		},
 		{
-			name:        `foo`,
+			name:        `check value was recognized`,
 			field:       reflect.StructField{Name: ``, Tag: `fig:"foo"`},
 			expectedTag: &Tag{Key: `foo`, IsRequired: false},
 		},
 		{
-			name:        `fig:"-"`,
+			name:        `check ignore tag`,
 			field:       reflect.StructField{Name: ``, Tag: `fig:"-"`},
 			expectedTag: nil,
 		},
 		{
-			name:        `fig:"foo,required"`,
+			name:        `recognition the tag and attribute`,
 			field:       reflect.StructField{Name: ``, Tag: `fig:"foo,required"`},
 			expectedTag: &Tag{Key: `foo`, IsRequired: true},
 		},
 		{
-			name:        `fig:"foo,required,trash"`,
-			field:       reflect.StructField{Name: ``, Tag: `fig:"foo,required,trash"`}, //tag with multiple attributes
+			name:        `tag with multiple attributes`,
+			field:       reflect.StructField{Name: ``, Tag: `fig:"foo,required,trash"`},
 			expectedTag: &Tag{Key: `foo`, IsRequired: true},
 		},
 	}
 
 	for _, c := range cases {
-		actualTag, _ := parseFieldTag(c.field)
 		t.Run(c.name, func(t *testing.T) {
-			if !reflect.DeepEqual(actualTag, c.expectedTag) {
-				t.Errorf("expected %v got %v", c.expectedTag, actualTag)
-			}
+			actualTag, err := parseFieldTag(c.field)
+
+			assert.Equal(t, actualTag, c.expectedTag)
+			assert.NoError(t, err)
 		})
 	}
 }
 
 func TestParseFieldTagErr(t *testing.T) {
 	cases := []struct {
-		name  string
-		field reflect.StructField
-		err   error
+		name        string
+		field       reflect.StructField
+		expectedErr error
 	}{
 		{
-			name:  `Conflicting attribute`,
-			field: reflect.StructField{Name: ``, Tag: `fig:"-,required"`},
-			err:   ErrConflictingAttributes,
+			name:        `Conflicting attributes`,
+			field:       reflect.StructField{Name: ``, Tag: `fig:"-,required"`},
+			expectedErr: ErrConflictingAttributes,
 		},
 		{
-			name:  `Unknown attribute`,
-			field: reflect.StructField{Name: ``, Tag: `fig:"foo,yoba"`},
-			err:   ErrUnknownAttribute,
+			name:        `Unknown attribute`,
+			field:       reflect.StructField{Name: ``, Tag: `fig:"foo,yoba"`},
+			expectedErr: ErrUnknownAttribute,
 		},
 	}
 
 	for _, c := range cases {
-		_, err := parseFieldTag(c.field)
-
 		t.Run(c.name, func(t *testing.T) {
-			if err.Error() != c.err.Error() {
-				t.Errorf("expected %v got %v", c.err, err)
-			}
+			_, err := parseFieldTag(c.field)
+			assert.Equal(t, c.expectedErr, err)
 		})
 	}
+}
+
+func TestFigurator_Please(t *testing.T) {
+	var config struct {
+		SomeVar    int `fig:"foo"`
+		AnotherVar int `fig:"-"`
+	}
+
+	figurator := Out(&config).From(map[string]interface{}{
+		"foo":         123,
+		"another_var": 321,
+	})
+
+	assert.NotPanics(t, func() {
+		figurator.Please()
+	})
+
+	assert.Equal(t, 123, config.SomeVar)
+	assert.Equal(t, 0, config.AnotherVar)
 }

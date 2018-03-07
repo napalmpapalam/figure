@@ -9,8 +9,8 @@ import (
 )
 
 var (
-	ErrUnknownAttribute      = errors.New(`Unknown syntax of tag, use fig:"foo", fig:"foo,required", fig:"-"`)
-	ErrConflictingAttributes = errors.New(`Conflict attributes`)
+	ErrUnknownAttribute      = errors.New("Unknown syntax of tag")
+	ErrConflictingAttributes = errors.New("Conflict attributes")
 )
 
 type Tag struct {

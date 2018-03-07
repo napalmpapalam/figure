@@ -74,11 +74,12 @@ func (f *Figurator) Please() error {
 			return errors.Wrap(err, "failed to parse tag")
 		}
 
-		raw, hasRaw := f.values[tag.Key]
-		if !hasRaw {
+		if tag == nil {
 			continue
 		}
-		if tag == nil {
+
+		raw, hasRaw := f.values[tag.Key]
+		if !hasRaw {
 			continue
 		}
 
