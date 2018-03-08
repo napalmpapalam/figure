@@ -14,7 +14,7 @@ const (
 	ignore   = "-"
 )
 
-var ErrRequiredValue = errors.New("You must set the value in field: ")
+var ErrRequiredValue = errors.New("You must set the value in field")
 
 // Hook signature for custom hooks.
 // Takes raw value expected to return target value
@@ -79,12 +79,9 @@ func (f *Figurator) Please() error {
 		}
 
 		raw, hasRaw := f.values[tag.Key]
-		if !hasRaw {
-			continue
-		}
 
 		var isFieldSet bool
-		if hook, ok := f.hooks[fieldType.Type.String()]; ok {
+		if hook, ok := f.hooks[fieldType.Type.String()]; ok && hasRaw {
 			value, err := hook(raw)
 			if err != nil {
 				return errors.Wrap(err, fmt.Sprintf("failed to figure out %s", fieldType.Name))
