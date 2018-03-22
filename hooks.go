@@ -35,6 +35,13 @@ var (
 			}
 			return reflect.ValueOf(result), nil
 		},
+		"int32": func(value interface{}) (reflect.Value, error) {
+			result, err := cast.ToInt32E(value)
+			if err != nil {
+				return reflect.Value{}, errors.Wrap(err, "failed to parse int32")
+			}
+			return reflect.ValueOf(result), nil
+		},
 		"int64": func(value interface{}) (reflect.Value, error) {
 			result, err := cast.ToInt64E(value)
 			if err != nil {
