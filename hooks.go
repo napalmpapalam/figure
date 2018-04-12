@@ -142,18 +142,6 @@ var (
 				return reflect.Value{}, fmt.Errorf("unsupported conversion from %T", value)
 			}
 		},
-		"uint64": func(value interface{}) (reflect.Value, error) {
-			switch v := value.(type) {
-			case string:
-				uint, err := cast.ToUint64E(v)
-				if err != nil {
-					return reflect.Value{}, errors.New("failed to parse")
-				}
-				return reflect.ValueOf(uint), nil
-			default:
-				return reflect.Value{}, fmt.Errorf("unsupported conversion from %T", value)
-			}
-		},
 		"*uint64": func(value interface{}) (reflect.Value, error) {
 			switch v := value.(type) {
 			case string:
@@ -168,3 +156,21 @@ var (
 		},
 	}
 )
+
+// Merge does not modify any Hooks, only produces new Hooks.
+// If duplicated keys - the value from the last Hooks with such key will be taken.
+func Merge(manyHooks ...Hooks) Hooks {
+	if len(manyHooks) == 1 {
+		return manyHooks[0]
+	}
+
+	merged := Hooks{}
+
+	for _, hooks := range manyHooks {
+		for key, hook := range hooks {
+			merged[key] = hook
+		}
+	}
+
+	return merged
+}
