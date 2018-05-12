@@ -67,7 +67,6 @@ func (f *Figurator) Please() error {
 	}
 	vle := reflect.Indirect(reflect.ValueOf(f.target))
 	tpe := vle.Type()
-	//todo at first check all data then set fields
 	for fi := 0; fi < tpe.NumField(); fi++ {
 		fieldType := tpe.Field(fi)
 		fieldValue := vle.Field(fi)

@@ -36,7 +36,7 @@ func TestFigurator_Please(t *testing.T) {
 				"foo":         123,
 				"another_var": 321,
 			},
-			expected: Config{SomeField: 123, AnotherField: 0, RequiredField: 0}, //fixme when resolved todo in main.go, expected must be empty struct
+			expected: Config{},
 			err:      ErrRequiredValue,
 		},
 	}
@@ -45,8 +45,11 @@ func TestFigurator_Please(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			config := Config{}
 			err := Out(&config).From(c.configData).Please()
+			if c.err == nil {
+				assert.EqualValues(t, c.expected, config)
+			}
+
 			assert.Equal(t, c.err, errors.Cause(err))
-			assert.EqualValues(t, c.expected, config)
 		})
 	}
 }

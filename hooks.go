@@ -8,9 +8,9 @@ import (
 
 	"net/url"
 
-	"github.com/pkg/errors"
 	"github.com/spf13/cast"
 	"gitlab.com/distributed_lab/logan/v3"
+	"gitlab.com/distributed_lab/logan/v3/errors"
 )
 
 //todo add base pointer types
