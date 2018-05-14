@@ -72,7 +72,7 @@ func (f *Figurator) Please() error {
 		fieldType := tpe.Field(fi)
 		fieldValue := vle.Field(fi)
 
-		if err := f.setField(fieldValue, fieldType); err != nil {
+		if err := f.SetField(fieldValue, fieldType, keyTag); err != nil {
 			return errors.Wrap(err, "failed to set field", logan.F{"field": fieldType.Name})
 		}
 	}
@@ -84,7 +84,7 @@ func (f *Figurator) Please() error {
 	return nil
 }
 
-func (f *Figurator) setField(fieldValue reflect.Value, field reflect.StructField) error {
+func (f *Figurator) SetField(fieldValue reflect.Value, field reflect.StructField, keyTag string) error {
 	tag, err := parseFieldTag(field, keyTag)
 	if err != nil {
 		return errors.Wrap(err, "failed to parse tag", logan.F{"tag": tag.Key})
