@@ -3,6 +3,7 @@ package figure
 import (
 	"reflect"
 
+	"github.com/go-ozzo/ozzo-validation"
 	"gitlab.com/distributed_lab/logan/v3"
 	"gitlab.com/distributed_lab/logan/v3/errors"
 )
@@ -74,6 +75,10 @@ func (f *Figurator) Please() error {
 		if err := f.setField(fieldValue, fieldType); err != nil {
 			return errors.Wrap(err, "failed to set field", logan.F{"field": fieldType.Name})
 		}
+	}
+
+	if data, ok := f.target.(validation.Validatable); ok {
+		return data.Validate()
 	}
 
 	return nil
