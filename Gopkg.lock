@@ -8,6 +8,12 @@
   version = "v1.1.0"
 
 [[projects]]
+  name = "github.com/go-ozzo/ozzo-validation"
+  packages = ["."]
+  revision = "85dcd8368eba387e65a03488b003e233994e87e9"
+  version = "v3.3"
+
+[[projects]]
   name = "github.com/pkg/errors"
   packages = ["."]
   revision = "645ef00459ed84a119197bfb8d8205042c6df63d"
@@ -65,6 +71,6 @@
 [solve-meta]
   analyzer-name = "dep"
   analyzer-version = 1
-  inputs-digest = "dbbaa5a7a4cef9b45c7418daf207322f7c2d3fc55c66676dfb86e76324ddbb86"
+  inputs-digest = "e9bf1b039bed69bd4d276dab2c3cde3a857f64289995bb91ef69beadbe9707c5"
   solver-name = "gps-cdcl"
   solver-version = 1
