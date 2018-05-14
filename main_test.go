@@ -53,3 +53,20 @@ func TestFigurator_Please(t *testing.T) {
 		})
 	}
 }
+
+func TestNoHook(t *testing.T) {
+
+	type customType uint32
+	type TestStruct struct {
+		SomeField customType `fig:"some_field"`
+	}
+
+	testData := TestStruct{
+		SomeField: 123,
+	}
+
+	err := Out(&testData).From(map[string]interface{}{"some_field": 123}).Please()
+	assert.Error(t, err)
+	assert.Equal(t, ErrNoHook, errors.Cause(err))
+
+}

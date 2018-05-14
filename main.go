@@ -3,7 +3,6 @@ package figure
 import (
 	"reflect"
 
-	"github.com/go-ozzo/ozzo-validation"
 	"gitlab.com/distributed_lab/logan/v3"
 	"gitlab.com/distributed_lab/logan/v3/errors"
 )
@@ -16,8 +15,13 @@ const (
 
 var (
 	ErrRequiredValue = errors.New("you must set the value in field")
-	ErrNoSuchHook    = errors.New("no such hook")
+	ErrNoHook        = errors.New("no such hook")
 )
+
+type Validatable interface {
+	// Validate validates the data and returns an error if validation fails.
+	Validate() error
+}
 
 // Hook signature for custom hooks.
 // Takes raw value expected to return target value
@@ -77,7 +81,7 @@ func (f *Figurator) Please() error {
 		}
 	}
 
-	if data, ok := f.target.(validation.Validatable); ok {
+	if data, ok := f.target.(Validatable); ok {
 		return data.Validate()
 	}
 
@@ -96,15 +100,15 @@ func (f *Figurator) SetField(fieldValue reflect.Value, field reflect.StructField
 
 	hook, ok := f.hooks[field.Type.String()]
 	if !ok {
-		return errors.Wrap(ErrNoSuchHook, "failed to find hook", logan.F{"hook": field.Type.String()})
+		return errors.Wrap(ErrNoHook, "failed to find hook", logan.F{"hook": field.Type.String()})
 	}
 
 	isSet := false
 	raw, hasRaw := f.values[tag.Key]
-	if ok && hasRaw {
+	if hasRaw {
 		value, err := hook(raw)
 		if err != nil {
-			return errors.Wrap(err, "failed to figure out", logan.F{"field": field.Name})
+			return errors.Wrap(err, "failed to figure out", logan.F{"hook": field.Type.String(), "value": raw})
 		}
 		fieldValue.Set(value)
 		isSet = true
