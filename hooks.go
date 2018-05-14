@@ -24,6 +24,13 @@ var (
 			}
 			return reflect.ValueOf(result), nil
 		},
+		"*string": func(value interface{}) (reflect.Value, error) {
+			result, err := cast.ToStringE(value)
+			if err != nil {
+				return reflect.Value{}, errors.Wrap(err, "failed to parse string")
+			}
+			return reflect.ValueOf(&result), nil
+		},
 		"[]string": func(value interface{}) (reflect.Value, error) {
 			result, err := cast.ToStringSliceE(value)
 			if err != nil {
@@ -86,6 +93,13 @@ var (
 				return reflect.Value{}, errors.Wrap(err, "failed to parse bool")
 			}
 			return reflect.ValueOf(result), nil
+		},
+		"*bool": func(value interface{}) (reflect.Value, error) {
+			result, err := cast.ToBoolE(value)
+			if err != nil {
+				return reflect.Value{}, errors.Wrap(err, "failed to parse bool")
+			}
+			return reflect.ValueOf(&result), nil
 		},
 		"time.Time": func(value interface{}) (reflect.Value, error) {
 			result, err := cast.ToTimeE(value)
