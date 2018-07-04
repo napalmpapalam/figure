@@ -31,6 +31,13 @@ var (
 			}
 			return reflect.ValueOf(&result), nil
 		},
+		"[]int64": func(value interface{}) (reflect.Value, error) {
+			result, err := cast.ToInt64SliceE(value)
+			if err != nil {
+				return reflect.Value{}, errors.Wrap(err, "failed to parse []int64")
+			}
+			return reflect.ValueOf(result), nil
+		},
 		"[]string": func(value interface{}) (reflect.Value, error) {
 			result, err := cast.ToStringSliceE(value)
 			if err != nil {
