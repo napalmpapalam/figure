@@ -55,7 +55,6 @@ func TestFigurator_Please(t *testing.T) {
 }
 
 func TestNoHook(t *testing.T) {
-
 	type customType uint32
 	type TestStruct struct {
 		SomeField customType `fig:"some_field"`
@@ -68,5 +67,17 @@ func TestNoHook(t *testing.T) {
 	err := Out(&testData).From(map[string]interface{}{"some_field": 123}).Please()
 	assert.Error(t, err)
 	assert.Equal(t, ErrNoHook, errors.Cause(err))
+}
 
+func TestInt64Slice(t *testing.T) {
+	type TestStruct struct {
+		SomeSlice []int64 `fig:"some_slice"`
+	}
+
+	testValue := []int64{17,42}
+	testData := TestStruct{}
+
+	err := Out(&testData).From(map[string]interface{}{"some_slice": testValue}).Please()
+	assert.NoError(t, err)
+	assert.EqualValues(t, testValue, testData.SomeSlice)
 }
