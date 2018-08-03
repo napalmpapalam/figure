@@ -17,6 +17,7 @@ const (
 var (
 	ErrRequiredValue = errors.New("you must set the value in field")
 	ErrNoHook        = errors.New("no such hook")
+	ErrNotValid      = errors.New("not valid value")
 )
 
 type Validatable interface {
@@ -105,7 +106,7 @@ func (f *Figurator) SetField(fieldValue reflect.Value, field reflect.StructField
 	if hasRaw && !ok {
 		rawValues, err := cast.ToStringMapE(raw)
 		if err != nil {
-			return errors.Wrap(err, "failed to cast internal struct", logan.F{"field": field.Type.String()})
+			return errors.Wrap(ErrNoHook, "failed to find hook", logan.F{"hook": field.Type.String()})
 		}
 		err = please(rawValues, f.hooks, fieldValue)
 		if err != nil {
@@ -136,7 +137,7 @@ func please(rawValues map[string]interface{}, hooks Hooks, fieldValue reflect.Va
 
 	vle := reflect.Indirect(fieldValue)
 	if !vle.IsValid() {
-		return errors.Wrap(ErrRequiredValue, "value is not valid", logan.F{"field": fieldValue.String()})
+		return errors.Wrap(ErrNotValid, "value is not valid", logan.F{"field": fieldValue.String()})
 	}
 	tpe := vle.Type()
 

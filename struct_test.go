@@ -4,7 +4,9 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"gitlab.com/distributed_lab/figure"
+	"gitlab.com/distributed_lab/logan/v3/errors"
 )
 
 func TestWithoutHook(t *testing.T) {
@@ -64,17 +66,8 @@ func TestPointerStruct(t *testing.T) {
 		"some_struct": map[string]interface{}{"another_int": 5, "another_string": "another"},
 		"more_int":    7,
 	}).Please()
-	if err != nil {
-		t.Fatalf("expected nil error got %s", err)
-	}
 
-	expectedConfig := Config{
-		SomeInt:     1,
-		SomeString:  "satoshi",
-		SomeStructP: &SomeStruct{AnotherInt: 5, AnotherString: "another"},
-		MoreInt:     7,
-	}
-	if !reflect.DeepEqual(c, expectedConfig) {
-		t.Errorf("expected %#v got %#v", expectedConfig, c)
-	}
+	assert.Error(t, err)
+	assert.Equal(t, figure.ErrNotValid, errors.Cause(err))
+
 }
