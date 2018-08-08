@@ -102,7 +102,6 @@ func (f *Figurator) SetField(fieldValue reflect.Value, field reflect.StructField
 	hook, ok := f.hooks[field.Type.String()]
 	isSet := false
 	raw, hasRaw := f.values[tag.Key]
-
 	if hasRaw && !ok {
 		rawValues, err := cast.ToStringMapE(raw)
 		if err != nil {
@@ -170,11 +169,14 @@ func setField(fieldValue reflect.Value, field reflect.StructField, keyTag string
 	hook, ok := hooks[field.Type.String()]
 	isSet := false
 	raw, hasRaw := values[tag.Key]
-
 	if hasRaw && !ok {
-		err := please(values, hooks, fieldValue)
+		rawValues, err := cast.ToStringMapE(raw)
+		if err != nil {
+			return errors.Wrap(ErrRequiredValue, "failed to get value for this field", logan.F{"field": field.Name})
+		}
+		er := please(rawValues, hooks, fieldValue)
 		isSet = true
-		return err
+		return er
 	}
 
 	if hasRaw {
