@@ -74,7 +74,7 @@ func TestInt64Slice(t *testing.T) {
 		SomeSlice []int64 `fig:"some_slice"`
 	}
 
-	testValue := []int64{17,42}
+	testValue := []int64{17, 42}
 	testData := TestStruct{}
 
 	err := Out(&testData).From(map[string]interface{}{"some_slice": testValue}).Please()
