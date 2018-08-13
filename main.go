@@ -99,26 +99,35 @@ func (f *Figurator) SetField(fieldValue reflect.Value, field reflect.StructField
 		return nil
 	}
 
-	hook, ok := f.hooks[field.Type.String()]
+	hook, hasHook := f.hooks[field.Type.String()]
 	isSet := false
 	raw, hasRaw := f.values[tag.Key]
-	if hasRaw && !ok {
+
+	logFields := logan.F{
+		"field": field.Name,
+		"type":  field.Type.Name(),
+		"raw":   raw,
+	}
+
+	if !hasHook && fieldValue.Kind() != reflect.Struct {
+		return errors.Wrap(ErrNoHook, "failed to find hook", logFields)
+	}
+	if hasRaw && !hasHook && fieldValue.Kind() == reflect.Struct {
 		rawValues, err := cast.ToStringMapE(raw)
 		if err != nil {
-			return errors.Wrap(ErrNoHook, "failed to find hook", logan.F{"hook": field.Type.String()})
+			return errors.Wrap(ErrNotValid, "failed to cast to map", logFields)
 		}
 		err = please(rawValues, f.hooks, fieldValue)
 		if err != nil {
-			return errors.Wrap(err, "failed to parse internal struct", logan.F{"field": field.Type.String()})
+			return errors.Wrap(err, "failed to parse internal struct", logFields)
 		}
 		isSet = true
-		return err
 	}
 
-	if hasRaw {
+	if hasRaw && hasHook {
 		value, err := hook(raw)
 		if err != nil {
-			return errors.Wrap(err, "failed to figure out", logan.F{"hook": field.Type.String(), "value": raw})
+			return errors.Wrap(err, "failed to figure out", logFields)
 		}
 		fieldValue.Set(value)
 
@@ -126,7 +135,7 @@ func (f *Figurator) SetField(fieldValue reflect.Value, field reflect.StructField
 	}
 
 	if !isSet && tag.IsRequired {
-		return errors.Wrap(ErrRequiredValue, "failed to get value for this field", logan.F{"field": field.Name})
+		return errors.Wrap(ErrRequiredValue, "failed to get value for this field", logFields)
 	}
 
 	return nil
