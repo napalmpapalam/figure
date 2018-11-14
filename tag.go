@@ -22,18 +22,22 @@ func parseFieldTag(field reflect.StructField, tagKey string) (*Tag, error) {
 	tag := &Tag{}
 
 	fieldTag := field.Tag.Get(tagKey)
-	if fieldTag == "" {
-		tag.Key = toSnakeCase(field.Name)
-		return tag, nil
-	}
-
 	splitedTag := strings.Split(fieldTag, `,`)
-	tag.Key = splitedTag[0]
 
 	if len(splitedTag) == 1 {
-		if tag.Key == ignore {
+		if splitedTag[0] == ignore {
 			return nil, nil
 		}
+	}
+
+	if len(splitedTag) == 0 {
+		tag.Key = ""
+	} else {
+		tag.Key = splitedTag[0]
+	}
+
+	if tag.Key == "" {
+		tag.Key = toSnakeCase(field.Name)
 	}
 
 	if len(splitedTag) > 1 {
