@@ -85,5 +85,5 @@ func TestImplicitRequired(t *testing.T) {
 	}).Please()
 
 	assert.NoError(t, err)
-	assert.Equal(t, config.Implicit, 42)
+	assert.Equal(t, config.Implicit, 83)
 }
