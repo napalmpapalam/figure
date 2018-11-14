@@ -38,6 +38,11 @@ func TestParseFieldTag(t *testing.T) {
 			field:       reflect.StructField{Name: ``, Tag: `fig:"foo,required,trash"`},
 			expectedTag: &Tag{Key: `foo`, IsRequired: true},
 		},
+		{
+			name: "implicit is still required",
+			field: reflect.StructField{Name: `Implicit`, Tag: `fig:",required"`},
+			expectedTag: &Tag{Key: "implicit", IsRequired: true},
+		},
 	}
 
 	for _, c := range cases {
