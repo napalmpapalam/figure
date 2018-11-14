@@ -1,12 +1,12 @@
 package figure_test
 
 import (
+	"math/big"
 	"reflect"
 	"testing"
 	"time"
 
-	"math/big"
-
+	"github.com/stretchr/testify/assert"
 	"gitlab.com/distributed_lab/figure"
 )
 
@@ -73,4 +73,17 @@ func TestSimpleUsage(t *testing.T) {
 		t.Errorf("expected %#v got %#v", expectedConfig, c)
 	}
 
+}
+
+func TestImplicitRequired(t *testing.T) {
+	var config struct {
+		Implicit int `fig:",required"`
+	}
+
+	err := figure.Out(&config).From(map[string]interface{}{
+		"implicit": 83,
+	}).Please()
+
+	assert.NoError(t, err)
+	assert.Equal(t, config.Implicit, 42)
 }
