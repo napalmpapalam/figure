@@ -10,11 +10,19 @@ import (
 
 const (
 	keyTag   = "fig"
-	required = "required"
-	ignore   = "-"
+	ignore   = "-"        // Field is omitted
+	required = "required" // Value must be presented in config
+	nonZero  = "non_zero" // Field must have non zero value
 )
 
+// Represents strings that can be used as a rule for field
+var rules = []string {
+	required,
+	nonZero,
+}
+
 var (
+	ErrNonZeroValue  = errors.New("you must set non zero value to this field")
 	ErrRequiredValue = errors.New("you must set the value in field")
 	ErrNoHook        = errors.New("no such hook")
 	ErrNotValid      = errors.New("not valid value")
@@ -134,8 +142,17 @@ func (f *Figurator) SetField(fieldValue reflect.Value, field reflect.StructField
 		isSet = true
 	}
 
-	if !isSet && tag.IsRequired {
-		return errors.Wrap(ErrRequiredValue, "failed to get value for this field", logFields)
+	for _, rule := range tag.Rules {
+		switch rule {
+		case required:
+			if !isSet {
+				return errors.Wrap(ErrRequiredValue, "failed to get value for this field", logan.F{"field": field.Name})
+			}
+		case nonZero:
+			if isZero(fieldValue) {
+				return errors.Wrap(ErrNonZeroValue, "field has a zero value", logan.F{"field": field.Name})
+			}
+		}
 	}
 
 	return nil
@@ -197,9 +214,22 @@ func setField(fieldValue reflect.Value, field reflect.StructField, keyTag string
 		isSet = true
 	}
 
-	if !isSet && tag.IsRequired {
-		return errors.Wrap(ErrRequiredValue, "failed to get value for this field", logan.F{"field": field.Name})
+	for _, rule := range tag.Rules {
+		switch rule {
+		case required:
+			if !isSet {
+				return errors.Wrap(ErrRequiredValue, "failed to get value for this field", logan.F{"field": field.Name})
+			}
+		case nonZero:
+			if isZero(fieldValue) {
+				return errors.Wrap(ErrNonZeroValue, "field has a zero value", logan.F{"field": field.Name})
+			}
+		}
 	}
 
 	return nil
+}
+
+func isZero(val reflect.Value) bool {
+	return reflect.DeepEqual(val.Interface(), reflect.Zero(val.Type()).Interface())
 }

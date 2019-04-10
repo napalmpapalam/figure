@@ -15,7 +15,7 @@ var (
 
 type Tag struct {
 	Key        string
-	IsRequired bool
+	Rules      []string
 }
 
 func parseFieldTag(field reflect.StructField, tagKey string) (*Tag, error) {
@@ -24,10 +24,8 @@ func parseFieldTag(field reflect.StructField, tagKey string) (*Tag, error) {
 	fieldTag := field.Tag.Get(tagKey)
 	splitedTag := strings.Split(fieldTag, `,`)
 
-	if len(splitedTag) == 1 {
-		if splitedTag[0] == ignore {
-			return nil, nil
-		}
+	if len(splitedTag) == 1 && splitedTag[0] == ignore {
+		return nil, nil
 	}
 
 	if len(splitedTag) == 0 {
@@ -41,17 +39,27 @@ func parseFieldTag(field reflect.StructField, tagKey string) (*Tag, error) {
 	}
 
 	if len(splitedTag) > 1 {
-		if tag.Key == ignore {
+		if contains(splitedTag, ignore) {
 			return nil, ErrConflictingAttributes
 		}
 
-		if splitedTag[1] == required {
-			tag.IsRequired = true
-			return tag, nil
-		}
+		tag.Rules = splitedTag[1:]
 
-		return nil, ErrUnknownAttribute
+		for _, rule := range tag.Rules {
+			if !contains(rules, rule) {
+				return nil, ErrUnknownAttribute
+			}
+		}
 	}
 
 	return tag, nil
+}
+
+func contains(slice []string, value string) bool {
+	for _, item := range slice {
+		if item == value {
+			return true
+		}
+	}
+	return false
 }

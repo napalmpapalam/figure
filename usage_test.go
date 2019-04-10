@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/distributed_lab/figure"
+	"gitlab.com/distributed_lab/logan/v3/errors"
 )
 
 func TestSimpleUsage(t *testing.T) {
@@ -86,4 +87,61 @@ func TestImplicitRequired(t *testing.T) {
 
 	assert.NoError(t, err)
 	assert.Equal(t, config.Implicit, 83)
+}
+
+func TestNonZero(t *testing.T) {
+	type Config struct {
+		StringVal string `fig:"string_val,non_zero"`
+		IntVal int `fig:"int_val,non_zero"`
+	}
+
+	cases := []struct {
+		Name     string
+		Data     map[string]interface{}
+		Expected Config
+		Error    error
+	}{
+		{
+			Name: "check not zero values",
+			Data: map[string]interface{}{
+				"string_val": "test",
+				"int_val": 1,
+			},
+			Expected: Config{
+				StringVal: "test",
+				IntVal: 1,
+			},
+			Error: nil,
+		},
+		{
+			Name: "check zero string values",
+			Data: map[string]interface{}{
+				"string_val": "",
+				"int_val": 1,
+			},
+			Expected: Config{},
+			Error: figure.ErrNonZeroValue,
+		},
+		{
+			Name: "check zero string values",
+			Data: map[string]interface{}{
+				"string_val": "test",
+				"int_val": 0,
+			},
+			Expected: Config{},
+			Error: figure.ErrNonZeroValue,
+		},
+	}
+
+	for _, c := range cases {
+		t.Run(c.Name, func(t *testing.T) {
+			config := Config{}
+			err := figure.Out(&config).From(c.Data).Please()
+
+			assert.Equal(t, c.Error, errors.Cause(err))
+			if c.Error == nil {
+				assert.EqualValues(t, c.Expected, config)
+			}
+		})
+	}
 }
