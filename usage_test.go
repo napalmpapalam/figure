@@ -93,7 +93,11 @@ func TestNonZero(t *testing.T) {
 	type Config struct {
 		StringVal string `fig:"string_val,non_zero"`
 		IntVal int `fig:"int_val,non_zero"`
+		Duration time.Duration `fig:"duration,non_zero"`
+		Pointer *string `fig:"pointer,non_zero"`
 	}
+
+	pointer := "test"
 
 	cases := []struct {
 		Name     string
@@ -106,10 +110,14 @@ func TestNonZero(t *testing.T) {
 			Data: map[string]interface{}{
 				"string_val": "test",
 				"int_val": 1,
+				"duration": 1,
+				"pointer": "test",
 			},
 			Expected: Config{
 				StringVal: "test",
 				IntVal: 1,
+				Duration: 1,
+				Pointer: &pointer,
 			},
 			Error: nil,
 		},
@@ -118,6 +126,8 @@ func TestNonZero(t *testing.T) {
 			Data: map[string]interface{}{
 				"string_val": "",
 				"int_val": 1,
+				"duration": 1,
+				"pointer": "test",
 			},
 			Expected: Config{},
 			Error: figure.ErrNonZeroValue,
@@ -127,6 +137,29 @@ func TestNonZero(t *testing.T) {
 			Data: map[string]interface{}{
 				"string_val": "test",
 				"int_val": 0,
+				"duration": 1,
+				"pointer": "test",
+			},
+			Expected: Config{},
+			Error: figure.ErrNonZeroValue,
+		},
+		{
+			Name: "check zero duration values",
+			Data: map[string]interface{}{
+				"string_val": "test",
+				"int_val": 1,
+				"duration": 0,
+				"pointer": "test",
+			},
+			Expected: Config{},
+			Error: figure.ErrNonZeroValue,
+		},
+		{
+			Name: "check zero pointer values",
+			Data: map[string]interface{}{
+				"string_val": "test",
+				"int_val": 1,
+				"duration": 1,
 			},
 			Expected: Config{},
 			Error: figure.ErrNonZeroValue,
@@ -140,7 +173,61 @@ func TestNonZero(t *testing.T) {
 
 			assert.Equal(t, c.Error, errors.Cause(err))
 			if c.Error == nil {
-				assert.EqualValues(t, c.Expected, config)
+				if !reflect.DeepEqual(config, c.Expected) {
+					t.Errorf("expected %#v got %#v", c.Expected, config)
+				}
+			}
+		})
+	}
+}
+
+func TestNonZeroAndRequired(t *testing.T) {
+	type Config struct {
+		StringVal string `fig:"string_val,non_zero,required"`
+	}
+
+	cases := []struct {
+		Name     string
+		Data     map[string]interface{}
+		Expected Config
+		Error    error
+	}{
+		{
+			Name: "check required and non_zero for same field, valid",
+			Data: map[string]interface{}{
+				"string_val": "test",
+			},
+			Expected: Config{
+				StringVal: "test",
+			},
+			Error: nil,
+		},
+		{
+			Name: "check required and non_zero for same field, missed in config",
+			Data: map[string]interface{}{},
+			Expected: Config{},
+			Error: figure.ErrRequiredValue,
+		},
+		{
+			Name: "check required and non_zero for same field, zero value in config",
+			Data: map[string]interface{}{
+				"string_val": "",
+			},
+			Expected: Config{},
+			Error: figure.ErrNonZeroValue,
+		},
+	}
+
+	for _, c := range cases {
+		t.Run(c.Name, func(t *testing.T) {
+			config := Config{}
+			err := figure.Out(&config).From(c.Data).Please()
+
+			assert.Equal(t, c.Error, errors.Cause(err))
+			if c.Error == nil {
+				if !reflect.DeepEqual(config, c.Expected) {
+					t.Errorf("expected %#v got %#v", c.Expected, config)
+				}
 			}
 		})
 	}

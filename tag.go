@@ -15,7 +15,8 @@ var (
 
 type Tag struct {
 	Key        string
-	Rules      []string
+	Required   bool
+	NonZero    bool
 }
 
 func parseFieldTag(field reflect.StructField, tagKey string) (*Tag, error) {
@@ -43,10 +44,13 @@ func parseFieldTag(field reflect.StructField, tagKey string) (*Tag, error) {
 			return nil, ErrConflictingAttributes
 		}
 
-		tag.Rules = splitedTag[1:]
-
-		for _, rule := range tag.Rules {
-			if !contains(rules, rule) {
+		for _, rule := range splitedTag[1:] {
+			switch rule {
+			case required:
+				tag.Required = true
+			case nonZero:
+				tag.NonZero = true
+			default:
 				return nil, ErrUnknownAttribute
 			}
 		}
