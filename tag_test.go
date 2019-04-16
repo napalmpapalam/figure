@@ -16,12 +16,12 @@ func TestParseFieldTag(t *testing.T) {
 		{
 			name:        `field name set as tag key in snake case`,
 			field:       reflect.StructField{Name: `FooBar`, Tag: ``},
-			expectedTag: &Tag{Key: `foo_bar`, IsRequired: false},
+			expectedTag: &Tag{Key: `foo_bar`},
 		},
 		{
 			name:        `check value was recognized`,
 			field:       reflect.StructField{Name: ``, Tag: `fig:"foo"`},
-			expectedTag: &Tag{Key: `foo`, IsRequired: false},
+			expectedTag: &Tag{Key: `foo`},
 		},
 		{
 			name:        `check ignore tag`,
@@ -31,17 +31,17 @@ func TestParseFieldTag(t *testing.T) {
 		{
 			name:        `recognition the tag and attribute`,
 			field:       reflect.StructField{Name: ``, Tag: `fig:"foo,required"`},
-			expectedTag: &Tag{Key: `foo`, IsRequired: true},
+			expectedTag: &Tag{Key: `foo`, Required: true},
 		},
 		{
 			name:        `tag with multiple attributes`,
-			field:       reflect.StructField{Name: ``, Tag: `fig:"foo,required,trash"`},
-			expectedTag: &Tag{Key: `foo`, IsRequired: true},
+			field:       reflect.StructField{Name: ``, Tag: `fig:"foo,required,non_zero"`},
+			expectedTag: &Tag{Key: `foo`, Required: true, NonZero: true},
 		},
 		{
 			name: "implicit is still required",
 			field: reflect.StructField{Name: `Implicit`, Tag: `fig:",required"`},
-			expectedTag: &Tag{Key: "implicit", IsRequired: true},
+			expectedTag: &Tag{Key: "implicit", Required: true},
 		},
 	}
 
