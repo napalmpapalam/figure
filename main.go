@@ -106,9 +106,10 @@ func (f *Figurator) SetField(fieldValue reflect.Value, field reflect.StructField
 	raw, hasRaw := f.values[tag.Key]
 
 	logFields := logan.F{
-		"field": field.Name,
-		"type":  field.Type.Name(),
-		"raw":   raw,
+		"field":     field.Name,
+		"type":      field.Type.Name(),
+		"full_type": field.Type.String(),
+		"raw":       raw,
 	}
 
 	if !hasHook && fieldValue.Kind() != reflect.Struct {
