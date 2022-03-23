@@ -39,8 +39,8 @@ func TestParseFieldTag(t *testing.T) {
 			expectedTag: &Tag{Key: `foo`, Required: true, NonZero: true},
 		},
 		{
-			name: "implicit is still required",
-			field: reflect.StructField{Name: `Implicit`, Tag: `fig:",required"`},
+			name:        "implicit is still required",
+			field:       reflect.StructField{Name: `Implicit`, Tag: `fig:",required"`},
 			expectedTag: &Tag{Key: "implicit", Required: true},
 		},
 	}
@@ -76,7 +76,7 @@ func TestParseFieldTagErr(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			_, err := parseFieldTag(c.field, keyTag)
-			assert.Equal(t, c.expectedErr, err)
+			assert.EqualError(t, err, c.expectedErr.Error())
 		})
 	}
 }
