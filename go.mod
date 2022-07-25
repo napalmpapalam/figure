@@ -1,4 +1,4 @@
-module gitlab.com/distributed_lab/figure
+module gitlab.com/distributed_lab/figure/v3
 
 go 1.17
 
