@@ -13,7 +13,6 @@ import (
 	"gitlab.com/distributed_lab/logan/v3/errors"
 )
 
-//todo add base pointer types
 var (
 	// BaseHooks set of default hooks for common types
 	BaseHooks = Hooks{
@@ -31,7 +30,6 @@ var (
 			}
 			return reflect.ValueOf(&result), nil
 		},
-		// TODO Do other types slices?
 		"[]int64": func(value interface{}) (reflect.Value, error) {
 			var a []int64
 
