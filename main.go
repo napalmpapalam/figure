@@ -58,6 +58,7 @@ type Figurator struct {
 func Out(target interface{}) *Figurator {
 	return &Figurator{
 		target: target,
+		hooks:  BaseHooks,
 	}
 }
 
@@ -76,9 +77,6 @@ func (f *Figurator) FromInterface(values interface{}) *Figurator {
 // Please exit point for figure out chain.
 // Will modify target partially in case of error
 func (f *Figurator) Please() error {
-	if len(f.hooks) == 0 {
-		f.With(BaseHooks)
-	}
 	if f.target == nil {
 		return errors.New("can't decode to nil target")
 	}
