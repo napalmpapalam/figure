@@ -37,7 +37,7 @@ type Hooks map[string]Hook
 // With accepts hooks to be used for figuring out target from raw values.
 // `BaseHooks` will be used implicitly if no hooks are provided
 func (f *Figurator) With(hooks ...Hooks) *Figurator {
-	merged := Hooks{}
+	merged := f.hooks
 	for _, partial := range hooks {
 		for key, hook := range partial {
 			merged[key] = hook
