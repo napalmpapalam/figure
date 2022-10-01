@@ -128,9 +128,13 @@ func (f *Figurator) setValue(vv reflect.Value, from interface{}) error {
 	case reflect.Map:
 		err = f.setMap(vv, from)
 	case reflect.Struct:
-		return f.setStruct(vv, from)
+		err = f.setStruct(vv, from)
 	default:
 		return errors.New(fmt.Sprintf("%s types are not supported", vv.Type().String()))
+	}
+
+	if val, ok := f.target.(Validatable); ok {
+		return val.Validate()
 	}
 
 	return err
