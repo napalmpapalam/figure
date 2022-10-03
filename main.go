@@ -184,7 +184,8 @@ func (f *Figurator) setPointer(vv reflect.Value, from interface{}) error {
 func (f *Figurator) setArray(vv reflect.Value, from interface{}) error {
 	fromValue := reflect.ValueOf(from)
 	if fromValue.Kind() != reflect.Array && fromValue.Kind() != reflect.Slice {
-		return errors.New(fmt.Sprintf("can't set array from non-array value %s", fromValue.Type().String()))
+		return errors.New(fmt.Sprintf("can't set array from non-array value: expected type %s, actual type: %s",
+			vv.Type().String(), fromValue.Type().String()))
 	}
 	if vv.Len() != fromValue.Len() {
 		return errors.New("array length mismatch")
@@ -192,7 +193,7 @@ func (f *Figurator) setArray(vv reflect.Value, from interface{}) error {
 
 	for i := 0; i < fromValue.Len(); i++ {
 		if err := f.setValue(vv.Index(i), fromValue.Index(i).Interface()); err != nil {
-			return err
+			return errors.Wrap(err, fmt.Sprintf("can't set array element %d", i))
 		}
 	}
 
@@ -202,13 +203,14 @@ func (f *Figurator) setArray(vv reflect.Value, from interface{}) error {
 func (f *Figurator) setSlice(vv reflect.Value, from interface{}) error {
 	fromValue := reflect.ValueOf(from)
 	if fromValue.Kind() != reflect.Array && fromValue.Kind() != reflect.Slice {
-		return errors.Wrap(ErrNotValid, fmt.Sprintf("can't set slice from non-array value %s", fromValue.Type().String()))
+		return errors.Wrap(ErrNotValid, fmt.Sprintf("can't set slice from non-array value: expected type %s, actual type: %s",
+			vv.Type().String(), fromValue.Type().String()))
 	}
 
 	slice := reflect.MakeSlice(vv.Type(), fromValue.Len(), fromValue.Len())
 	for i := 0; i < fromValue.Len(); i++ {
 		if err := f.setValue(slice.Index(i), fromValue.Index(i).Interface()); err != nil {
-			return err
+			return errors.Wrap(err, fmt.Sprintf("can't set slice element %d", i))
 		}
 	}
 
@@ -223,16 +225,22 @@ func (f *Figurator) setMap(vv reflect.Value, from interface{}) error {
 
 	fromValue := reflect.ValueOf(from)
 	if fromValue.Kind() != reflect.Map {
-		return errors.Wrap(ErrNotValid, fmt.Sprintf("can't set map from non-map value %s", fromValue.Type().String()))
+		return errors.Wrap(ErrNotValid, fmt.Sprintf("can't set map from non-map value: expected type %s, actual type: %s",
+			vv.Type().String(), fromValue.Type().String()))
 	}
 
 	m := reflect.MakeMap(vv.Type())
 	for _, key := range fromValue.MapKeys() {
 		val := reflect.New(vv.Type().Elem()).Elem()
 		if err := f.setValue(val, fromValue.MapIndex(key).Interface()); err != nil {
-			return err
+			return errors.Wrap(err, fmt.Sprintf("can't set map element %s", key.String()))
 		}
-		m.SetMapIndex(key, val)
+		keyStr := reflect.New(vv.Type().Key()).Elem()
+		err := setString(keyStr, key.Interface())
+		if err != nil {
+			return errors.Wrap(err, fmt.Sprintf("can't set map key %s", key.String()))
+		}
+		m.SetMapIndex(keyStr, val)
 	}
 
 	vv.Set(m)
@@ -242,7 +250,14 @@ func (f *Figurator) setMap(vv reflect.Value, from interface{}) error {
 func (f *Figurator) setStruct(vv reflect.Value, from interface{}) error {
 	v, ok := from.(map[string]interface{})
 	if !ok {
-		return errors.Wrap(ErrNotValid, fmt.Sprintf("can't cast to map %s", reflect.TypeOf(from).String()))
+		rawV, ok := from.(map[interface{}]interface{})
+		if !ok {
+			return errors.Wrap(ErrNotValid, fmt.Sprintf("can't cast to map %s", reflect.TypeOf(from).String()))
+		}
+		v = make(map[string]interface{})
+		for k, val := range rawV {
+			v[fmt.Sprintf("%v", k)] = val
+		}
 	}
 
 	for i := 0; i < vv.NumField(); i++ {
@@ -250,7 +265,7 @@ func (f *Figurator) setStruct(vv reflect.Value, from interface{}) error {
 
 		tag, err := parseFieldTag(vv.Type().Field(i), keyTag)
 		if err != nil {
-			return errors.Wrap(err, "can't parse field tag")
+			return errors.Wrap(err, fmt.Sprintf("can't parse field tag for field %s", vv.Type().Field(i).Name))
 		}
 		if tag == nil {
 			continue
@@ -260,7 +275,7 @@ func (f *Figurator) setStruct(vv reflect.Value, from interface{}) error {
 
 		if hasValue {
 			if err := f.setValue(vf, value); err != nil {
-				return err
+				return errors.Wrap(err, fmt.Sprintf("can't set field %s", tag.Key))
 			}
 		}
 

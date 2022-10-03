@@ -1,6 +1,7 @@
 package figure
 
 import (
+	"encoding/json"
 	"reflect"
 
 	"fmt"
@@ -212,6 +213,28 @@ var (
 			default:
 				return reflect.Value{}, fmt.Errorf("unsupported conversion from %T", value)
 			}
+		},
+		"json.RawMessage": func(value interface{}) (reflect.Value, error) {
+			if value == nil {
+				return reflect.Value{}, nil
+			}
+
+			var params map[string]interface{}
+			switch s := value.(type) {
+			case map[interface{}]interface{}:
+				params = make(map[string]interface{})
+				for key, value := range s {
+					params[key.(string)] = value
+				}
+			default:
+				return reflect.Value{}, errors.New("unexpected type while figure []json.RawMessage")
+			}
+
+			result, err := json.Marshal(params)
+			if err != nil {
+				return reflect.Value{}, errors.Wrap(err, "failed to parse json.RawMessage")
+			}
+			return reflect.ValueOf(json.RawMessage(result)), nil
 		},
 	}
 )
