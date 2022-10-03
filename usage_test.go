@@ -12,42 +12,72 @@ import (
 )
 
 func TestSimpleUsage(t *testing.T) {
+	type TestStruct struct {
+		BoolVal bool `fig:"bool_val"`
+	}
+
 	type Config struct {
-		SomeInt                int            `fig:"some_int"`
-		SomeString             string         `fig:"some_string"`
-		Missing                int            `fig:"missing"`
-		Default                int            `fig:"default"`
-		DurationStr            time.Duration  `fig:"duration_str"`
-		DurationInt            time.Duration  `fig:"duration_int"`
-		DurationPointer        *time.Duration `fig:"duration_pointer"`
-		DurationPointerMissing *time.Duration `fig:"duration_pointer_missing"`
-		BigInt                 *big.Int       `fig:"big_int"`
-		BigIntStr              *big.Int       `fig:"big_int_str"`
-		Int32                  int32          `fig:"int_32"`
-		Int64                  int64          `fig:"int_64"`
-		Uint                   uint           `fig:"uint"`
-		Uint32                 uint32         `fig:"uint_32"`
-		Uint64                 uint64         `fig:"uint_64"`
-		Float64                float64        `fig:"float_64"`
+		SomeInt                int               `fig:"some_int"`
+		SomeString             string            `fig:"some_string"`
+		Missing                int               `fig:"missing"`
+		Default                int               `fig:"default"`
+		DurationStr            time.Duration     `fig:"duration_str"`
+		DurationInt            time.Duration     `fig:"duration_int"`
+		DurationPointer        *time.Duration    `fig:"duration_pointer"`
+		DurationPointerMissing *time.Duration    `fig:"duration_pointer_missing"`
+		BigInt                 *big.Int          `fig:"big_int"`
+		BigIntStr              *big.Int          `fig:"big_int_str"`
+		Int32                  int32             `fig:"int_32"`
+		Int64                  int64             `fig:"int_64"`
+		Uint                   uint              `fig:"uint"`
+		Uint32                 uint32            `fig:"uint_32"`
+		Uint64                 uint64            `fig:"uint_64"`
+		Float64                float64           `fig:"float_64"`
+		Float32                float32           `fig:"float_32"`
+		PointerStringArray     []*string         `fig:"pointer_string_array"`
+		MapStringInt           map[string]int    `fig:"map_string_int"`
+		MapStringString        map[string]string `fig:"map_string_string"`
+		TestStruct             TestStruct        `fig:"test_struct"`
+		TestStructPointer      *TestStruct       `fig:"test_struct_pointer"`
+		TestStructArray        [2]TestStruct     `fig:"test_struct_array"`
 	}
 
 	c := Config{
 		Default: 42,
 	}
+	str := "test"
 	err := figure.Out(&c).From(map[string]interface{}{
-		"some_int":         1,
-		"some_string":      "satoshi",
-		"duration_str":     "1s",
-		"duration_int":     1,
-		"duration_pointer": "1h",
-		"big_int":          42,
-		"big_int_str":      "42",
-		"int_32":           16,
-		"int_64":           17,
-		"uint":             18,
-		"uint_32":          19,
-		"uint_64":          20,
-		"float_64":         21.9,
+		"some_int":             1,
+		"some_string":          "satoshi",
+		"duration_str":         "1s",
+		"duration_int":         1,
+		"duration_pointer":     "1h",
+		"big_int":              42,
+		"big_int_str":          "42",
+		"int_32":               16,
+		"int_64":               17,
+		"uint":                 18,
+		"uint_32":              19,
+		"uint_64":              20,
+		"float_64":             21.9,
+		"float_32":             22.9,
+		"pointer_string_array": []*string{&str},
+		"map_string_int":       map[string]int{"a": 1, "b": 2},
+		"map_string_string":    map[string]string{"a": "a", "b": "b"},
+		"test_struct": map[string]interface{}{
+			"bool_val": true,
+		},
+		"test_struct_pointer": map[string]interface{}{
+			"bool_val": true,
+		},
+		"test_struct_array": []map[string]interface{}{
+			{
+				"bool_val": true,
+			},
+			{
+				"bool_val": false,
+			},
+		},
 	}).Please()
 	if err != nil {
 		t.Fatalf("expected nil error got %s", err)
@@ -55,20 +85,34 @@ func TestSimpleUsage(t *testing.T) {
 
 	duration := 1 * time.Hour
 	expectedConfig := Config{
-		SomeInt:         1,
-		SomeString:      "satoshi",
-		Default:         42,
-		DurationStr:     1 * time.Second,
-		DurationInt:     1,
-		DurationPointer: &duration,
-		BigInt:          big.NewInt(42),
-		BigIntStr:       big.NewInt(42),
-		Int32:           16,
-		Int64:           17,
-		Uint:            18,
-		Uint32:          19,
-		Uint64:          20,
-		Float64:         21.9,
+		SomeInt:            1,
+		SomeString:         "satoshi",
+		Default:            42,
+		DurationStr:        1 * time.Second,
+		DurationInt:        1,
+		DurationPointer:    &duration,
+		BigInt:             big.NewInt(42),
+		BigIntStr:          big.NewInt(42),
+		Int32:              16,
+		Int64:              17,
+		Uint:               18,
+		Uint32:             19,
+		Uint64:             20,
+		Float64:            21.9,
+		Float32:            22.9,
+		PointerStringArray: []*string{&str},
+		MapStringInt:       map[string]int{"a": 1, "b": 2},
+		MapStringString:    map[string]string{"a": "a", "b": "b"},
+		TestStruct: TestStruct{
+			BoolVal: true,
+		},
+		TestStructPointer: &TestStruct{
+			BoolVal: true,
+		},
+		TestStructArray: [2]TestStruct{
+			{BoolVal: true},
+			{BoolVal: false},
+		},
 	}
 	if !reflect.DeepEqual(c, expectedConfig) {
 		t.Errorf("expected %#v got %#v", expectedConfig, c)
@@ -91,10 +135,10 @@ func TestImplicitRequired(t *testing.T) {
 
 func TestNonZero(t *testing.T) {
 	type Config struct {
-		StringVal string `fig:"string_val,non_zero"`
-		IntVal int `fig:"int_val,non_zero"`
-		Duration time.Duration `fig:"duration,non_zero"`
-		Pointer *string `fig:"pointer,non_zero"`
+		StringVal string        `fig:"string_val,non_zero"`
+		IntVal    int           `fig:"int_val,non_zero"`
+		Duration  time.Duration `fig:"duration,non_zero"`
+		Pointer   *string       `fig:"pointer,non_zero"`
 	}
 
 	pointer := "test"
@@ -109,15 +153,15 @@ func TestNonZero(t *testing.T) {
 			Name: "check not zero values",
 			Data: map[string]interface{}{
 				"string_val": "test",
-				"int_val": 1,
-				"duration": 1,
-				"pointer": "test",
+				"int_val":    1,
+				"duration":   1,
+				"pointer":    "test",
 			},
 			Expected: Config{
 				StringVal: "test",
-				IntVal: 1,
-				Duration: 1,
-				Pointer: &pointer,
+				IntVal:    1,
+				Duration:  1,
+				Pointer:   &pointer,
 			},
 			Error: nil,
 		},
@@ -125,44 +169,44 @@ func TestNonZero(t *testing.T) {
 			Name: "check zero string values",
 			Data: map[string]interface{}{
 				"string_val": "",
-				"int_val": 1,
-				"duration": 1,
-				"pointer": "test",
+				"int_val":    1,
+				"duration":   1,
+				"pointer":    "test",
 			},
 			Expected: Config{},
-			Error: figure.ErrNonZeroValue,
+			Error:    figure.ErrNonZeroValue,
 		},
 		{
 			Name: "check zero string values",
 			Data: map[string]interface{}{
 				"string_val": "test",
-				"int_val": 0,
-				"duration": 1,
-				"pointer": "test",
+				"int_val":    0,
+				"duration":   1,
+				"pointer":    "test",
 			},
 			Expected: Config{},
-			Error: figure.ErrNonZeroValue,
+			Error:    figure.ErrNonZeroValue,
 		},
 		{
 			Name: "check zero duration values",
 			Data: map[string]interface{}{
 				"string_val": "test",
-				"int_val": 1,
-				"duration": 0,
-				"pointer": "test",
+				"int_val":    1,
+				"duration":   0,
+				"pointer":    "test",
 			},
 			Expected: Config{},
-			Error: figure.ErrNonZeroValue,
+			Error:    figure.ErrNonZeroValue,
 		},
 		{
 			Name: "check zero pointer values",
 			Data: map[string]interface{}{
 				"string_val": "test",
-				"int_val": 1,
-				"duration": 1,
+				"int_val":    1,
+				"duration":   1,
 			},
 			Expected: Config{},
-			Error: figure.ErrNonZeroValue,
+			Error:    figure.ErrNonZeroValue,
 		},
 	}
 
@@ -203,10 +247,10 @@ func TestNonZeroAndRequired(t *testing.T) {
 			Error: nil,
 		},
 		{
-			Name: "check required and non_zero for same field, missed in config",
-			Data: map[string]interface{}{},
+			Name:     "check required and non_zero for same field, missed in config",
+			Data:     map[string]interface{}{},
 			Expected: Config{},
-			Error: figure.ErrRequiredValue,
+			Error:    figure.ErrRequiredValue,
 		},
 		{
 			Name: "check required and non_zero for same field, zero value in config",
@@ -214,7 +258,7 @@ func TestNonZeroAndRequired(t *testing.T) {
 				"string_val": "",
 			},
 			Expected: Config{},
-			Error: figure.ErrNonZeroValue,
+			Error:    figure.ErrNonZeroValue,
 		},
 	}
 

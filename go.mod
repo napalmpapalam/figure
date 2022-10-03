@@ -7,6 +7,9 @@ require (
 	github.com/spf13/cast v1.3.0
 	github.com/stretchr/testify v1.7.0
 	gitlab.com/distributed_lab/logan v3.4.1+incompatible
+)
+
+require (
 	github.com/btcsuite/btcd v0.20.1-beta // indirect
 	github.com/davecgh/go-spew v1.1.1 // indirect
 	github.com/konsorten/go-windows-terminal-sequences v1.0.1 // indirect

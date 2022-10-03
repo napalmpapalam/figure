@@ -54,21 +54,6 @@ func TestFigurator_Please(t *testing.T) {
 	}
 }
 
-func TestNoHook(t *testing.T) {
-	type customType uint32
-	type TestStruct struct {
-		SomeField customType `fig:"some_field"`
-	}
-
-	testData := TestStruct{
-		SomeField: 123,
-	}
-
-	err := Out(&testData).From(map[string]interface{}{"some_field": 123}).Please()
-	assert.Error(t, err)
-	assert.Equal(t, ErrNoHook, errors.Cause(err))
-}
-
 func TestInt64Slice(t *testing.T) {
 	type TestStruct struct {
 		SomeSlice []int64 `fig:"some_slice"`
@@ -80,4 +65,22 @@ func TestInt64Slice(t *testing.T) {
 	err := Out(&testData).From(map[string]interface{}{"some_slice": testValue}).Please()
 	assert.NoError(t, err)
 	assert.EqualValues(t, testValue, testData.SomeSlice)
+}
+
+func TestSliceConfigSource(t *testing.T) {
+	var someSlice []int64
+	testValue := []int64{17, 42}
+
+	err := Out(&someSlice).FromInterface(testValue).Please()
+	assert.NoError(t, err)
+	assert.EqualValues(t, testValue, someSlice)
+}
+
+func TestPrimitiveConfigSource(t *testing.T) {
+	var someInt int64
+	testValue := int64(42)
+
+	err := Out(&someInt).FromInterface(testValue).Please()
+	assert.NoError(t, err)
+	assert.EqualValues(t, testValue, someInt)
 }
