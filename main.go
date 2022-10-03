@@ -56,9 +56,13 @@ type Figurator struct {
 
 // Out is main entry point for package, used to start figure out chain
 func Out(target interface{}) *Figurator {
+	hooks := make(Hooks)
+	for key, hook := range BaseHooks {
+		hooks[key] = hook
+	}
 	return &Figurator{
 		target: target,
-		hooks:  BaseHooks,
+		hooks:  hooks,
 	}
 }
 
