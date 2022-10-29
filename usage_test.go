@@ -17,29 +17,30 @@ func TestSimpleUsage(t *testing.T) {
 	}
 
 	type Config struct {
-		SomeInt                int               `fig:"some_int"`
-		SomeString             string            `fig:"some_string"`
-		Missing                int               `fig:"missing"`
-		Default                int               `fig:"default"`
-		DurationStr            time.Duration     `fig:"duration_str"`
-		DurationInt            time.Duration     `fig:"duration_int"`
-		DurationPointer        *time.Duration    `fig:"duration_pointer"`
-		DurationPointerMissing *time.Duration    `fig:"duration_pointer_missing"`
-		BigInt                 *big.Int          `fig:"big_int"`
-		BigIntStr              *big.Int          `fig:"big_int_str"`
-		Int32                  int32             `fig:"int_32"`
-		Int64                  int64             `fig:"int_64"`
-		Uint                   uint              `fig:"uint"`
-		Uint32                 uint32            `fig:"uint_32"`
-		Uint64                 uint64            `fig:"uint_64"`
-		Float64                float64           `fig:"float_64"`
-		Float32                float32           `fig:"float_32"`
-		PointerStringArray     []*string         `fig:"pointer_string_array"`
-		MapStringInt           map[string]int    `fig:"map_string_int"`
-		MapStringString        map[string]string `fig:"map_string_string"`
-		TestStruct             TestStruct        `fig:"test_struct"`
-		TestStructPointer      *TestStruct       `fig:"test_struct_pointer"`
-		TestStructArray        [2]TestStruct     `fig:"test_struct_array"`
+		SomeInt                int                    `fig:"some_int"`
+		SomeString             string                 `fig:"some_string"`
+		Missing                int                    `fig:"missing"`
+		Default                int                    `fig:"default"`
+		DurationStr            time.Duration          `fig:"duration_str"`
+		DurationInt            time.Duration          `fig:"duration_int"`
+		DurationPointer        *time.Duration         `fig:"duration_pointer"`
+		DurationPointerMissing *time.Duration         `fig:"duration_pointer_missing"`
+		BigInt                 *big.Int               `fig:"big_int"`
+		BigIntStr              *big.Int               `fig:"big_int_str"`
+		Int32                  int32                  `fig:"int_32"`
+		Int64                  int64                  `fig:"int_64"`
+		Uint                   uint                   `fig:"uint"`
+		Uint32                 uint32                 `fig:"uint_32"`
+		Uint64                 uint64                 `fig:"uint_64"`
+		Float64                float64                `fig:"float_64"`
+		Float32                float32                `fig:"float_32"`
+		PointerStringArray     []*string              `fig:"pointer_string_array"`
+		MapStringInt           map[string]int         `fig:"map_string_int"`
+		MapStringString        map[string]string      `fig:"map_string_string"`
+		TestStruct             TestStruct             `fig:"test_struct"`
+		TestStructPointer      *TestStruct            `fig:"test_struct_pointer"`
+		TestStructArray        [2]TestStruct          `fig:"test_struct_array"`
+		MapStringInterface     map[string]interface{} `fig:"map_string_interface"`
 	}
 
 	c := Config{
@@ -78,6 +79,13 @@ func TestSimpleUsage(t *testing.T) {
 				"bool_val": false,
 			},
 		},
+		"map_string_interface": map[string]interface{}{
+			"some_int":    1,
+			"some_string": "test",
+			"some_map": map[string]interface{}{
+				"some_int": 1,
+			},
+		},
 	}).Please()
 	if err != nil {
 		t.Fatalf("expected nil error got %s", err)
@@ -112,6 +120,13 @@ func TestSimpleUsage(t *testing.T) {
 		TestStructArray: [2]TestStruct{
 			{BoolVal: true},
 			{BoolVal: false},
+		},
+		MapStringInterface: map[string]interface{}{
+			"some_int":    1,
+			"some_string": "test",
+			"some_map": map[string]interface{}{
+				"some_int": 1,
+			},
 		},
 	}
 	if !reflect.DeepEqual(c, expectedConfig) {
