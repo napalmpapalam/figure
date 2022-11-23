@@ -226,6 +226,11 @@ var (
 				for key, value := range s {
 					params[key.(string)] = value
 				}
+			case map[string]interface{}:
+				params = make(map[string]interface{})
+				for key, value := range s {
+					params[key] = value
+				}
 			default:
 				return reflect.Value{}, errors.New("unexpected type while figure []json.RawMessage")
 			}
