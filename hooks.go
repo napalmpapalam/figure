@@ -240,7 +240,7 @@ var (
 			}
 			return reflect.ValueOf(json.RawMessage(result)), nil
 		},
-		"map[string]interface{}": func(value interface{}) (reflect.Value, error) {
+		"map[string]interface {}": func(value interface{}) (reflect.Value, error) {
 			if value == nil {
 				return reflect.Value{}, nil
 			}
