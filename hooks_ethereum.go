@@ -1,9 +1,9 @@
 package figure
 
 import (
-	"fmt"
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/crypto"
+	"github.com/ethereum/go-ethereum/ethclient"
 	"gitlab.com/distributed_lab/logan/v3/errors"
 	"reflect"
 )
@@ -20,7 +20,7 @@ var (
 				}
 				return reflect.ValueOf(common.HexToAddress(v)), nil
 			default:
-				return reflect.Value{}, fmt.Errorf("unsupported conversion from %T", value)
+				return reflect.Value{}, errors.Errorf("unsupported conversion from %T", value)
 			}
 		},
 		"*ecdsa.PrivateKey": func(raw interface{}) (reflect.Value, error) {
@@ -32,7 +32,19 @@ var (
 				}
 				return reflect.ValueOf(kp), nil
 			default:
-				return reflect.Value{}, fmt.Errorf("cant init keypair from type: %T", value)
+				return reflect.Value{}, errors.Errorf("cant init keypair from type: %T", value)
+			}
+		},
+		"*ethclient.Client": func(value interface{}) (reflect.Value, error) {
+			switch v := value.(type) {
+			case string:
+				client, err := ethclient.Dial(v)
+				if err != nil {
+					return reflect.Value{}, err
+				}
+				return reflect.ValueOf(client), nil
+			default:
+				return reflect.Value{}, errors.Errorf("unsupported conversion from %T", value)
 			}
 		},
 	}
