@@ -2,6 +2,7 @@ package figure
 
 import (
 	"fmt"
+	"os"
 	"reflect"
 
 	"github.com/spf13/cast"
@@ -10,9 +11,12 @@ import (
 
 const (
 	keyTag   = "fig"
+	envTag   = "envfig"   // In the case that a field is missing from the source, its value will be obtained from the environment
 	ignore   = "-"        // Field is omitted
 	required = "required" // Value must be presented in config
 	nonZero  = "non_zero" // Field must have non zero value. Note: zero value for pointer is nil
+	env      = "env"      // In the case that a field is missing from the source, its value will be obtained from the environment
+	envOnly  = "env_only" // Value must be only in the enviroment
 )
 
 var (
@@ -271,11 +275,27 @@ func (f *Figurator) setStruct(vv reflect.Value, from interface{}) error {
 			continue
 		}
 
-		value, hasValue := v[tag.Key]
+		var hasValue bool
+		if !tag.EnvOnly {
+			value, ok := v[tag.Key]
 
-		if hasValue {
-			if err := f.setValue(vf, value); err != nil {
-				return errors.Wrap(err, fmt.Sprintf("can't set field %s", tag.Key))
+			if ok {
+				if err := f.setValue(vf, value); err != nil {
+					return errors.Wrap(err, fmt.Sprintf("can't set field %s", tag.Key))
+				}
+			}
+
+			hasValue = ok
+		}
+
+		if !hasValue && tag.Env != "" {
+			envVal, found := lookupEnv(tag.Env)
+			if found {
+				if err := f.setValue(vf, envVal); err != nil {
+					return errors.Wrap(err, fmt.Sprintf("can't set field %s", tag.Key))
+				}
+
+				hasValue = true
 			}
 		}
 
@@ -351,4 +371,12 @@ func isZero(v reflect.Value) bool {
 		return true
 	}
 	return false
+}
+
+func lookupEnv(key string) (string, bool) {
+	value, found := os.LookupEnv(key)
+	if found {
+		os.Unsetenv(key)
+	}
+	return value, found
 }

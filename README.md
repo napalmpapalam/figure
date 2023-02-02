@@ -64,3 +64,6 @@ func main() {
     }
 }
 ```
+
+## Parsing from env
+Values can be extracted from the environment and assigned to a field using the syntax \``fig:"field_name, env" envfig:"ENV_VAR"`\`. If you want to read the value only from the environment, use `env_only` instead of `env`.

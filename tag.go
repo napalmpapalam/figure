@@ -1,8 +1,10 @@
 package figure
 
 import (
-	"gitlab.com/distributed_lab/logan/v3"
 	"reflect"
+	"regexp"
+
+	"gitlab.com/distributed_lab/logan/v3"
 
 	"strings"
 
@@ -10,14 +12,20 @@ import (
 )
 
 var (
-	ErrUnknownAttribute      = errors.New("Unknown syntax of tag")
-	ErrConflictingAttributes = errors.New("Conflict attributes")
+	ErrUnknownAttribute        = errors.New("Unknown syntax of tag")
+	ErrConflictingAttributes   = errors.New("Conflict attributes")
+	ErrInvalidEnvVarName       = errors.New("The environment variable is not valid")
+	ErrRequiredOnlyEnvConflict = errors.New("The required and only env tags can not exist together")
 )
+
+var validEnvName, _ = regexp.Compile("[a-zA-Z_]{1,}[a-zA-Z0-9_]{0,}")
 
 type Tag struct {
 	Key      string
 	Required bool
 	NonZero  bool
+	Env      string
+	EnvOnly  bool
 }
 
 func parseFieldTag(field reflect.StructField, tagKey string) (*Tag, error) {
@@ -50,9 +58,28 @@ func parseFieldTag(field reflect.StructField, tagKey string) (*Tag, error) {
 		for _, rule := range splitedTag[1:] {
 			switch rule {
 			case required:
+				if tag.EnvOnly == true {
+					return nil, ErrRequiredOnlyEnvConflict
+				}
+
 				tag.Required = true
 			case nonZero:
 				tag.NonZero = true
+			case env, envOnly:
+				if tag.Env != "" {
+					continue
+				}
+
+				if rule == envOnly {
+					if tag.Required {
+						return nil, ErrRequiredOnlyEnvConflict
+					}
+					tag.EnvOnly = true
+				}
+
+				if err := getEnvVar(field, tag); err != nil {
+					return nil, err
+				}
 			default:
 				return nil, errors.From(ErrUnknownAttribute, logan.F{
 					"tag": fieldTag,
@@ -62,6 +89,22 @@ func parseFieldTag(field reflect.StructField, tagKey string) (*Tag, error) {
 	}
 
 	return tag, nil
+}
+
+func getEnvVar(field reflect.StructField, tag *Tag) error {
+	envVar := field.Tag.Get(envTag)
+	if envVar == "" {
+		return ErrInvalidEnvVarName
+	}
+
+	match := validEnvName.FindString(envVar)
+	if match == "" {
+		return ErrInvalidEnvVarName
+	}
+
+	tag.Env = match
+
+	return nil
 }
 
 func contains(slice []string, value string) bool {

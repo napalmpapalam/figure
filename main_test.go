@@ -1,6 +1,7 @@
 package figure
 
 import (
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -8,10 +9,17 @@ import (
 )
 
 func TestFigurator_Please(t *testing.T) {
+	os.Setenv("TEST_VAR_1", "1")
+	os.Setenv("TEST_VAR_2", "1")
+	os.Setenv("TEST_VAR_3", "1")
+
 	type Config struct {
-		SomeField     int `fig:"foo"`
-		AnotherField  int `fig:"-"`
-		RequiredField int `fig:"bar,required"`
+		SomeField       int `fig:"foo"`
+		AnotherField    int `fig:"-"`
+		RequiredField   int `fig:"bar,required"`
+		SomeAndEnvField int `fig:"too,env" envfig:"TEST_VAR_1"`
+		EnvField        int `fig:"kha,env" envfig:"TEST_VAR_2"`
+		EnvOnlyField    int `fig:",env_only" envfig:"TEST_VAR_3"`
 	}
 
 	cases := []struct {
@@ -26,9 +34,17 @@ func TestFigurator_Please(t *testing.T) {
 				"foo":         123,
 				"another_var": 321,
 				"bar":         666,
+				"too":         312,
 			},
-			expected: Config{SomeField: 123, AnotherField: 0, RequiredField: 666},
-			err:      nil,
+			expected: Config{
+				SomeField:       123,
+				AnotherField:    0,
+				RequiredField:   666,
+				SomeAndEnvField: 312,
+				EnvField:        1,
+				EnvOnlyField:    1,
+			},
+			err: nil,
 		},
 		{
 			name: "check err if not enough data for tag required",
