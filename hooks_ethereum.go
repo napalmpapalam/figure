@@ -1,11 +1,12 @@
 package figure
 
 import (
+	"reflect"
+
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/crypto"
 	"github.com/ethereum/go-ethereum/ethclient"
 	"gitlab.com/distributed_lab/logan/v3/errors"
-	"reflect"
 )
 
 var (
@@ -19,6 +20,19 @@ var (
 					return reflect.Value{}, errors.New("invalid address")
 				}
 				return reflect.ValueOf(common.HexToAddress(v)), nil
+			default:
+				return reflect.Value{}, errors.Errorf("unsupported conversion from %T", value)
+			}
+		},
+		"*common.Address": func(value interface{}) (reflect.Value, error) {
+			switch v := value.(type) {
+			case string:
+				if !common.IsHexAddress(v) {
+					// provide value does not look like valid address
+					return reflect.Value{}, errors.New("invalid address")
+				}
+				address := common.HexToAddress(v)
+				return reflect.ValueOf(&address), nil
 			default:
 				return reflect.Value{}, errors.Errorf("unsupported conversion from %T", value)
 			}
